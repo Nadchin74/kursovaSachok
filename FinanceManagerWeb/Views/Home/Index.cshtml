@@ -1,0 +1,146 @@
+﻿@model IEnumerable<FinanceManagerWeb.Models.Entities.Transaction>
+
+@{
+    ViewData["Title"] = "Дашборд";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0"><i class="bi bi-house-door text-primary"></i> Мій Дашборд</h2>
+        <div>
+            <a asp-controller="Transactions" asp-action="Create" asp-route-type="Income" class="btn btn-success shadow-sm rounded-pill px-3 me-2">
+                <i class="bi bi-plus-lg"></i> Дохід
+            </a>
+            <a asp-controller="Transactions" asp-action="Create" asp-route-type="Expense" class="btn btn-danger shadow-sm rounded-pill px-3">
+                <i class="bi bi-dash-lg"></i> Витрата
+            </a>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card shadow-sm border-0 rounded-4 bg-primary text-white h-100">
+                <div class="card-body">
+                    <h6 class="card-title opacity-75"><i class="bi bi-wallet2"></i> Поточний баланс</h6>
+                    <h2 class="fw-bold mb-0">@ViewBag.Balance ₴</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card shadow-sm border-0 rounded-4 bg-success text-white h-100">
+                <div class="card-body">
+                    <h6 class="card-title opacity-75"><i class="bi bi-arrow-down-circle"></i> Загальний дохід</h6>
+                    <h2 class="fw-bold mb-0">@ViewBag.TotalIncome ₴</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card shadow-sm border-0 rounded-4 bg-danger text-white h-100">
+                <div class="card-body">
+                    <h6 class="card-title opacity-75"><i class="bi bi-arrow-up-circle"></i> Загальні витрати</h6>
+                    <h2 class="fw-bold mb-0">@ViewBag.TotalExpense ₴</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-5 mb-4">
+            <div class="card shadow-sm border-0 rounded-4 h-100">
+                <div class="card-body d-flex flex-column align-items-center justify-content-center p-4">
+                    <h5 class="fw-bold mb-4 text-center">Співвідношення</h5>
+                    <div style="width: 100%; max-width: 250px;">
+                        <canvas id="financeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-7 mb-4">
+            <div class="card shadow-sm border-0 rounded-4 h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="fw-bold mb-0">Останні операції</h5>
+                        <a asp-controller="Transactions" asp-action="Index" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                            Всі записи
+                        </a>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <tbody>
+                                @if (Model == null || !Model.Any())
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted py-4">Транзакцій ще немає. Додайте свою першу!</td>
+                                    </tr>
+                                }
+                                else
+                                {
+                                    @foreach (var item in Model)
+                                    {
+                                        var isIncome = item is FinanceManagerWeb.Models.Entities.Income;
+                                        <tr>
+                                            <td class="text-muted fw-medium">@item.Date.ToString("dd.MM")</td>
+                                            <td>
+                                                <span class="badge bg-light text-dark border px-2 py-1 rounded-pill">
+                                                    @(item.Category?.Name ?? "Без категорії")
+                                                </span>
+                                            </td>
+                                            <td class="text-truncate" style="max-width: 150px;">@item.Description</td>
+                                            <td class="text-end fw-bold @(isIncome ? "text-success" : "text-danger")">
+                                                @(isIncome ? "+" : "-") @Math.Abs(item.Amount) ₴
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var ctx = document.getElementById('financeChart').getContext('2d');
+        
+        // Беремо цифри з нашого бекенду і перетворюємо у формат для JavaScript
+        var income = @(ViewBag.TotalIncome?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) ?? "0");
+        var expense = @(ViewBag.TotalExpense?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) ?? "0");
+
+        // Якщо грошей ще немає, малюємо сірий кружечок
+        if (income === 0 && expense === 0) {
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Немає даних'],
+                    datasets: [{ data: [1], backgroundColor: ['#e9ecef'], borderWidth: 0 }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } }, cutout: '75%' }
+            });
+        } else {
+            // Малюємо справжній графік
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Доходи', 'Витрати'],
+                    datasets: [{
+                        data: [income, expense],
+                        backgroundColor: ['#198754', '#dc3545'], // Зелений і Червоний
+                        borderWidth: 0,
+                        hoverOffset: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'bottom' } },
+                    cutout: '75%' // Робить кільце тоншим і сучаснішим
+                }
+            });
+        }
+    });
+</script>

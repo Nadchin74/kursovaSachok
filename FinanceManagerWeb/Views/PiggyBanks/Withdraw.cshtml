@@ -1,0 +1,23 @@
+@model FinanceManagerWeb.Models.Entities.PiggyBank
+@{ ViewData["Title"] = "Зняти з банки"; }
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5">
+        <div class="card shadow border-0 rounded-4">
+            <div class="card-body p-4 text-center">
+                <i class="bi bi-safe text-danger display-4 mb-3"></i>
+                <h4 class="fw-bold mb-1">Розбити банку: @Model.Name</h4>
+                <p class="text-muted small mb-4">Доступно для зняття: @Model.Balance.ToString("0.00") ₴</p>
+
+                <form asp-action="Withdraw" method="post">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <div class="mb-4">
+                        <input type="number" name="amount" class="form-control form-control-lg text-center bg-light border-0" step="0.01" min="1" max="@Model.Balance.ToString("0.00")" placeholder="Скільки знімаємо? (₴)" required />
+                    </div>
+                    <button type="submit" class="btn btn-danger btn-lg w-100 rounded-pill fw-bold shadow-sm">Зняти кошти</button>
+                    <a asp-action="Index" class="btn btn-link w-100 mt-2 text-muted text-decoration-none">Скасувати</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

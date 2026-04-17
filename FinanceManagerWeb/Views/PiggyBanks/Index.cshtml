@@ -1,0 +1,68 @@
+@model IEnumerable<FinanceManagerWeb.Models.Entities.PiggyBank>
+
+@{
+    ViewData["Title"] = "Мої Скарбнички";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 mt-3">
+    <h2 class="fw-bold">Мої Скарбнички 🐷</h2>
+    <a asp-action="Create" class="btn btn-success rounded-pill px-4 shadow-sm">
+        <i class="bi bi-plus-lg me-1"></i> Відкрити банку
+    </a>
+</div>
+
+<div class="row">
+    @if (!Model.Any())
+    {
+        <div class="col-12 text-center text-muted mt-5">
+            <i class="bi bi-piggy-bank display-1 text-light mb-3"></i>
+            <h4>У вас ще немає скарбничок</h4>
+            <p>Створіть першу банку, щоб почати накопичувати на свої мрії!</p>
+        </div>
+    }
+
+    @foreach (var bank in Model)
+    {
+        // Рахуємо відсоток заповнення банки для візуалізації
+        var percentage = bank.Goal > 0 ? (bank.Balance / bank.Goal) * 100 : 0;
+        if (percentage > 100) percentage = 100;
+
+        <div class="col-md-4 mb-4">
+            <div class="card shadow-sm border-0 rounded-4 h-100">
+                <div class="card-body d-flex flex-column p-4">
+                    
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h4 class="card-title fw-bold text-dark mb-0">@bank.Name</h4>
+                        
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-piggy-bank-fill text-warning fs-3"></i>
+                            
+                            <form asp-action="Delete" asp-route-id="@bank.Id" method="post" 
+                                  onsubmit="return confirm('Ви впевнені, що хочете розбити цю банку? Всі накопичені кошти автоматично повернуться на ваш основний баланс.');">
+                                <button type="submit" class="btn btn-link text-danger p-0 ms-2 text-decoration-none" title="Видалити банку">
+                                    <i class="bi bi-trash fs-5 custom-hover-danger"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <h2 class="mb-1 text-primary fw-bold">@bank.Balance.ToString("0.00") ₴</h2>
+                    <p class="text-muted small mb-4">Ціль: @bank.Goal.ToString("0.00") ₴</p>
+                    
+                    <div class="progress mb-4 mt-auto" style="height: 12px; border-radius: 10px;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" 
+                             role="progressbar" 
+                             style="width: @percentage.ToString("0")%;" 
+                             aria-valuenow="@percentage.ToString("0")" aria-valuemin="0" aria-valuemax="100">
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <a asp-action="TopUp" asp-route-id="@bank.Id" class="btn btn-outline-success btn-sm w-100 rounded-pill fw-semibold">Поповнити</a>
+                        <a asp-action="Withdraw" asp-route-id="@bank.Id" class="btn btn-outline-danger btn-sm w-100 rounded-pill fw-semibold">Зняти</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
